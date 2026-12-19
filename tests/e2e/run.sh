@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end check: a real Jellyfin in Docker with the plugin, a quiet test video,
 # and Chromium boosting it. Usage: tests/e2e/run.sh [--user]
+#   REPO_URL=<manifest URL> to install from another repository (e.g. the published one).
 #   --user  run the container as the current user, as Jellyfin's Docker docs advise
 #           (the web folder is then read-only for Jellyfin).
 set -euo pipefail
@@ -36,6 +37,6 @@ docker run -d --name "$NAME" "${USER_ARGS[@]}" -p "127.0.0.1:$PORT:8096" \
 
 [[ -d node_modules/playwright-core ]] || npm install --silent --no-audit --no-fund
 docker logs -f "$NAME" > "$WORK/server.log" 2>&1 &
-BASE=http://127.0.0.1:$PORT REPO_URL=http://$GATEWAY:$REPO_PORT/manifest.json CONTAINER=$NAME node test.mjs
+BASE=http://127.0.0.1:$PORT REPO_URL=${REPO_URL:-http://$GATEWAY:$REPO_PORT/manifest.json} CONTAINER=$NAME node test.mjs
 echo "--- plugin lines from the server log"
 docker logs "$NAME" 2>&1 | grep -i "volume" | head -5 || true
