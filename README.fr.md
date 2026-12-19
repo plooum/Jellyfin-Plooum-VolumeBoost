@@ -4,14 +4,15 @@
 
 [![Licence : GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-Un plugin Jellyfin qui ajoute un bouton **d'amplification du volume** au lecteur vidéo web : de 100 % à 400 %, pour les vidéos dont le son reste trop faible même à fond.
+Un plugin Jellyfin qui fait aller le **curseur de volume** du lecteur vidéo web au-delà de 100 %, jusqu'à 400 %, pour les vidéos dont le son reste trop faible même à fond.
 
-![Le menu d'amplification dans le lecteur web](docs/menu.png)
+![Le curseur de volume, amplifié à 200 %](docs/slider.png)
 
+- Le curseur est un peu plus large. Un repère blanc marque **100 %**, aux deux tiers. À gauche, le curseur fonctionne comme avant. À droite, il amplifie le son, sur sa propre échelle : des distances égales donnent des paliers de force égaux (en décibels), donc le début de la zone est fin et la fin puissante.
 - Le son est amplifié **dans le navigateur** (Web Audio : un gain, puis un limiteur pour que les scènes fortes ne saturent pas). Le serveur ne travaille pas plus et les fichiers ne sont jamais modifiés.
-- Le niveau est retenu par navigateur et s'applique à toutes les vidéos jusqu'à ce qu'on le change.
-- Il marche partout où tourne le **lecteur web** de Jellyfin : navigateurs sur ordinateur, tablette ou téléphone. Les applis natives (Android TV, Swiftfin, Roku, Kodi, Jellyfin Media Player, Chromecast) ne chargent pas les scripts du lecteur web et n'ont donc pas le bouton.
-- À 100 %, le plugin ne touche pas du tout au son. Il ne fait passer une vidéo par Web Audio que si on choisit un niveau plus haut, et seulement quand ça ne peut pas la rendre muette (vidéo servie par un autre site sans CORS, son bloqué par le navigateur) : le bouton passe alors en orange et la vidéo garde son son normal.
+- L'amplification est retenue par navigateur et s'applique à toutes les vidéos jusqu'à ce qu'on la change.
+- Il marche partout où tourne le **lecteur web** de Jellyfin : navigateurs sur ordinateur, tablette ou téléphone. Les applis natives (Android TV, Swiftfin, Roku, Kodi, Jellyfin Media Player, Chromecast) ne chargent pas les scripts du lecteur web et gardent leur curseur habituel.
+- À 100 %, le plugin ne touche pas du tout au son. Il ne fait passer une vidéo par Web Audio que si on choisit un niveau plus haut, et seulement quand ça ne peut pas la rendre muette (vidéo servie par un autre site sans CORS, son bloqué par le navigateur) : le bouton du curseur devient gris cerclé d'orange, et la vidéo garde son son normal.
 
 ## Prérequis
 
@@ -30,22 +31,12 @@ Les nouvelles versions apparaissent ensuite dans Jellyfin comme les mises à jou
 ## Utilisation
 
 1. Lancer une vidéo dans le lecteur web.
-2. Dans la barre du lecteur, cliquer sur le bouton d'amplification (icône d'égaliseur, à côté des réglages). Il affiche le niveau en cours.
-3. Choisir un niveau entre 100 % et 400 %. Le bouton devient bleu quand l'amplification est active.
+2. Faire glisser le curseur de volume. Jusqu'au repère blanc **100 %**, c'est le volume habituel, en bleu. Après le repère, la barre passe en orange et le son est amplifié, jusqu'à 400 % au bout. Le niveau s'affiche au survol du curseur.
+3. Pour revenir au son normal, ramener le curseur sur le repère : il s'y aimante.
 
-Le menu se manie aussi au clavier ou à la télécommande : flèches haut et bas, Entrée pour choisir, Échap ou Retour pour fermer. Le niveau choisi vaut pour toutes les vidéos de ce navigateur ; on revient au son normal en choisissant 100 %.
+Au clavier, mettre le focus sur le curseur et utiliser les flèches ; Page précédente et Page suivante font de plus grands pas. Baisser le volume autrement (raccourcis de Jellyfin, télécommande depuis le téléphone) arrête l'amplification, qui ne s'ajoute qu'au-dessus de 100 %.
 
-Mieux vaut d'abord régler le volume du lecteur et de l'appareil à fond, puis amplifier par petites marches : au-delà de 200 à 300 %, le limiteur réduit les passages forts et le son peut paraître écrasé.
-
-## Dépannage
-
-- **Pas de bouton** : vérifier que l'extension est active (Tableau de bord → Extensions), que Jellyfin a été redémarré, puis recharger la page sans le cache (Ctrl+Maj+R). Le bouton n'existe que dans le lecteur web, pas dans les applis natives.
-- **Bouton orange** : l'amplification est impossible pour cette vidéo (vidéo servie par un autre site sans CORS) ou le navigateur bloque encore le son. Cliquer n'importe où dans la page, puis rechoisir le niveau. La vidéo garde son son normal.
-- **iPhone et iPad** : Safari gère moins bien le traitement du son par Web Audio. Si le son se coupe ou que la vitesse de lecture ne change plus, revenir à 100 % et recharger la page.
-
-## Désinstallation
-
-Tableau de bord → Extensions → Plooum Volume Boost → Désinstaller, puis redémarrer Jellyfin. Le plugin ne modifie aucun fichier : rien ne reste derrière.
+Mieux vaut d'abord monter le volume du lecteur et de l'appareil, puis amplifier par petites marches : au-delà de 200 à 300 %, le limiteur retient les passages forts et le son peut paraître écrasé.
 
 ## Fonctionnement
 

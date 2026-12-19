@@ -17,7 +17,7 @@ def main(version: str, zip_path: str, source_url: str, changelog: str) -> None:
             "guid": GUID,
             "name": "Plooum Volume Boost",
             "overview": "Raise the volume above 100% in the web player",
-            "description": "Adds a volume boost button (100% to 400%) to Jellyfin's web video player. "
+            "description": "Lets the volume slider of Jellyfin's web video player go past 100%, up to 400%. "
             "The sound is boosted in the browser; native apps are not affected.",
             "owner": "plooum",
             "category": "General",

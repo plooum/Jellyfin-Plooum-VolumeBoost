@@ -152,24 +152,43 @@ try {
     const src = await video.evaluate((v) => v.currentSrc);
     console.log(`  playing ${src.slice(0, 60)}…`);
 
-    step('the button is in the player, and nothing is routed at 100 %');
-    const button = page.locator('.videoOsdBottom .btnPlooumVolumeBoost');
-    await button.waitFor({ state: 'attached', timeout: 10000 });
-    assert.equal(await page.evaluate(() => window.plooumVolumeBoost.isBoosting(document.querySelector('video.htmlvideoplayer'))), false);
-    assert.equal(await page.evaluate(() => window.__gains.length), 0);
+    const state = () => page.evaluate(() => {
+        const v = document.querySelector('video.htmlvideoplayer');
+        return {
+            position: Number(document.querySelector('.videoOsdBottom .plooumVBSlider input').value),
+            volume: v.volume,
+            level: window.plooumVolumeBoost.level,
+            boosting: window.plooumVolumeBoost.isBoosting(v),
+            gains: window.__gains.length,
+            paused: v.paused
+        };
+    });
 
-    step('pick 200 %');
+    step('the widened slider replaces Jellyfin\'s, at 100 % on the marker');
+    const range = page.locator('.videoOsdBottom .plooumVBSlider input');
+    await range.waitFor({ state: 'attached', timeout: 10000 });
+    assert.equal(await page.locator('.videoOsdBottom .osdVolumeSlider').isVisible(), false, 'Jellyfin\'s own slider still shows');
+    assert.equal((await state()).position, 200);
+
+    step('below the marker it sets Jellyfin\'s volume, without Web Audio');
+    await range.fill('100');
+    let s1 = await state();
+    assert.ok(Math.abs(s1.volume - 0.125) < 0.01, `volume ${s1.volume}`); // Jellyfin: (50/100)^3
+    assert.equal(s1.level, 1);
+    assert.equal(s1.gains, 0);
+
+    step('past the marker, halfway to the end, it boosts to 200 % (+6 dB)');
+    await range.fill('250');
+    await page.waitForFunction(() => window.plooumVolumeBoost.isBoosting(document.querySelector('video.htmlvideoplayer')), null, { timeout: 5000 });
+    s1 = await state();
+    assert.equal(s1.volume, 1, 'Jellyfin\'s volume goes back to 100 %');
+    assert.ok(Math.abs(s1.level - 2) < 0.01, `level ${s1.level}`);
+    assert.equal(await page.evaluate(() => localStorage.getItem('plooumVolumeBoost.level')).then(Number).then((l) => Math.round(l * 100)), 200);
     await page.mouse.move(640, 400);
     await page.mouse.move(650, 600);
-    await button.waitFor({ state: 'visible', timeout: 10000 });
-    await button.click();
-    const menu = page.locator('.plooumVolumeBoostMenu');
-    await menu.waitFor();
-    await page.screenshot({ path: `${SHOTS}menu.png` });
-    await menu.getByText(/^200/).click();
-    await page.waitForFunction(() => window.plooumVolumeBoost.isBoosting(document.querySelector('video.htmlvideoplayer')), null, { timeout: 5000 });
-    assert.match(await button.textContent(), /200/);
-    assert.equal(await page.evaluate(() => localStorage.getItem('plooumVolumeBoost.level')), '2');
+    await range.hover();
+    await sleep(300);
+    await page.screenshot({ path: `${SHOTS}slider.png` });
 
     step('the sound really doubles');
     const rms = () => page.evaluate(async () => {
@@ -182,20 +201,40 @@ try {
         return { state: gain.context.state, rms: Math.sqrt(data.reduce((sum, x) => sum + x * x, 0) / data.length) };
     });
     const boosted = await rms();
-    await page.evaluate(() => window.plooumVolumeBoost.setLevel(1));
+    await range.fill('200');
     await sleep(400);
     const normal = await rms();
     console.log(`  context ${boosted.state}; rms at 200 %: ${boosted.rms.toFixed(4)}, at 100 %: ${normal.rms.toFixed(4)}`);
     assert.ok(normal.rms > 0.001, 'no sound at all');
     const ratio = boosted.rms / normal.rms;
     assert.ok(ratio > 1.8 && ratio < 2.2, `boost ratio ${ratio}`);
-    assert.ok(await page.evaluate(() => !document.querySelector('video.htmlvideoplayer').paused), 'the video stopped');
+    assert.equal((await state()).paused, false, 'the video stopped');
 
-    step('the level is kept after a reload');
-    await page.evaluate(() => window.plooumVolumeBoost.setLevel(3));
+    step('arrow keys step through the marker');
+    await range.focus();
+    await page.keyboard.press('ArrowRight');
+    s1 = await state();
+    assert.equal(s1.position, 201);
+    assert.ok(s1.level > 1 && s1.level < 1.2, `level ${s1.level}`);
+
+    step('lowering Jellyfin\'s volume elsewhere ends the boost');
+    await range.fill('300');
+    assert.equal(Math.round((await state()).level * 100), 400);
+    await page.evaluate(() => {
+        const original = document.querySelector('.videoOsdBottom input.osdVolumeSlider');
+        original.value = '80';
+        original.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await sleep(200);
+    s1 = await state();
+    assert.equal(s1.level, 1);
+    assert.ok(Math.abs(s1.position - 160) <= 1, `position ${s1.position}`);
+
+    step('the boost is kept after a reload');
+    await range.fill('300');
     await page.reload();
     await page.waitForFunction(() => window.plooumVolumeBoost, null, { timeout: 30000 });
-    assert.equal(await page.evaluate(() => window.plooumVolumeBoost.level), 3);
+    assert.equal(await page.evaluate(() => window.plooumVolumeBoost.level), 4);
 
     assert.deepEqual(errors.filter((e) => /volume|boost/i.test(e)), [], 'errors from the script');
     console.log('\nOK: all checks passed');

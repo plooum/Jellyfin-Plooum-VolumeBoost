@@ -4,14 +4,15 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-A Jellyfin plugin that adds a **volume boost** button to the web video player: 100% up to 400%, for the videos whose sound is too low even at full volume.
+A Jellyfin plugin that lets the **volume slider** of the web video player go past 100%, up to 400%, for the videos whose sound is too low even at full volume.
 
-![The boost menu in the web player](docs/menu.png)
+![The volume slider, boosted to 200%](docs/slider.png)
 
+- The slider is a little wider. A white marker stands at **100%**, two thirds along. Left of it, the slider works as before. Right of it, it boosts the sound, on its own scale: equal distances give equal steps in loudness (decibels), so the start of the zone is fine-grained and the end strong.
 - The sound is boosted **in the browser** (Web Audio API: a gain, then a limiter so loud scenes do not clip). The server does no extra work and the media files are never changed.
-- The level is kept per browser, and applies to every video until you change it.
-- It works wherever Jellyfin's **web player** runs: browsers on a computer, tablet or phone. Native apps (Android TV, Swiftfin, Roku, Kodi, Jellyfin Media Player, Chromecast) do not load the web player's scripts, so they do not get the button.
-- At 100%, the plugin does not touch the sound at all. It routes a video through Web Audio only when you pick a higher level, and only when that cannot leave it silent (media served by another site without CORS, audio blocked by the browser): the button then turns orange and the video keeps its normal sound.
+- The boost is kept per browser, and applies to every video until you change it.
+- It works wherever Jellyfin's **web player** runs: browsers on a computer, tablet or phone. Native apps (Android TV, Swiftfin, Roku, Kodi, Jellyfin Media Player, Chromecast) do not load the web player's scripts, so they keep their usual slider.
+- At 100%, the plugin does not touch the sound at all. It routes a video through Web Audio only when you pick a higher level, and only when that cannot leave it silent (media served by another site without CORS, audio blocked by the browser): the slider's knob then turns grey with an orange ring, and the video keeps its normal sound.
 
 ## Requirements
 
@@ -30,22 +31,12 @@ New versions then show up in Jellyfin like any other plugin update.
 ## Usage
 
 1. Start a video in the web player.
-2. In the player bar, click the boost button (equalizer icon, next to the settings). It shows the current level.
-3. Pick a level from 100% to 400%. The button turns blue while the boost is on.
+2. Drag the volume slider. Up to the white **100%** marker, it is the usual volume, in blue. Past the marker, the track turns orange and the sound is boosted, up to 400% at the end. Hovering the slider shows the level.
+3. To go back to the normal sound, drag back to the marker: the knob snaps to it.
 
-The menu also works with a keyboard or a remote: up and down arrows, Enter to pick, Escape or Back to close. The level applies to every video in this browser; pick 100% to go back to the normal sound.
+With the keyboard, focus the slider and use the arrow keys; Page Up and Page Down take bigger steps. Lowering the volume another way (Jellyfin's shortcuts, the phone's remote control) ends the boost, which only stacks on top of 100%.
 
-Set the player and the device volume to the maximum first, then boost in small steps: above 200 to 300%, the limiter holds back loud passages and the sound can feel squashed.
-
-## Troubleshooting
-
-- **No button**: check that the plugin is active (Dashboard → Plugins), that Jellyfin was restarted, then reload the page without the cache (Ctrl+Shift+R). The button only exists in the web player, not in native apps.
-- **Orange button**: this video cannot be boosted (served by another site without CORS) or the browser still blocks audio. Click anywhere on the page, then pick the level again. The video keeps its normal sound.
-- **iPhone and iPad**: Safari handles Web Audio processing less well. If the sound drops or the playback speed stops changing, go back to 100% and reload the page.
-
-## Uninstall
-
-Dashboard → Plugins → Plooum Volume Boost → Uninstall, then restart Jellyfin. The plugin changes no file, so nothing is left behind.
+Turn the player and the device volume up first, then boost in small steps: above 200 to 300%, the limiter holds back loud passages and the sound can feel squashed.
 
 ## How it works
 
