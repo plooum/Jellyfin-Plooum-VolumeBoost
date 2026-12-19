@@ -3,16 +3,12 @@ name: Build
 on:
   push:
   pull_request:
-  release:
-    types: [published]
   workflow_dispatch:
 
 jobs:
   build:
     name: Test and package the plugin
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v5
 
@@ -28,14 +24,9 @@ jobs:
           mkdir dist
           (cd publish && zip ../dist/plooum-volume-boost.zip Jellyfin.Plugin.VolumeBoost.dll)
 
-      # Every build can be downloaded from its run page.
+      # Every build can be downloaded from its run page. Releases are made by scripts/release.sh.
       - uses: actions/upload-artifact@v4
         with:
           name: plooum-volume-boost
           path: dist/plooum-volume-boost.zip
 
-      - name: Attach the zip to the release
-        if: github.event_name == 'release'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" dist/plooum-volume-boost.zip --clobber --repo "${{ github.repository }}"

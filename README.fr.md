@@ -19,9 +19,13 @@ Jellyfin **12.4** ou plus récent (le plugin vise .NET 10).
 
 ## Installation
 
-1. Télécharger `plooum-volume-boost.zip` depuis la [dernière version](https://github.com/plooum/Jellyfin-Plooum-VolumeBoost/releases/latest), ou le construire (plus bas).
-2. Décompresser `Jellyfin.Plugin.VolumeBoost.dll` dans un dossier `PlooumVolumeBoost` du dossier des plugins de Jellyfin, par exemple `/config/plugins/PlooumVolumeBoost/` sous Docker.
+1. Dans Jellyfin : **Tableau de bord → Extensions → Dépôts**, ajouter un dépôt :
+   - Nom : `Plooum`
+   - URL : `https://github.com/plooum/Jellyfin-Plooum-VolumeBoost/releases/latest/download/manifest.json`
+2. Dans le **Catalogue**, installer **Plooum Volume Boost**.
 3. Redémarrer Jellyfin, puis recharger la page web.
+
+Les nouvelles versions apparaissent ensuite dans Jellyfin comme les mises à jour des autres extensions.
 
 ## Fonctionnement
 
@@ -35,6 +39,8 @@ tests/e2e/run.sh                                # vrai Jellyfin 12.4 sous Docker
 tests/e2e/run.sh --user                         # idem, Jellyfin lancé avec l'utilisateur courant
 ```
 
-Le test de bout en bout demande Docker, ffmpeg, Node.js et Google Chrome. Il démarre Jellyfin, ajoute une vidéo de test très faible, la lit dans Chrome, choisit 200 % et vérifie que le niveau sonore double.
+Le test de bout en bout demande Docker, ffmpeg, Node.js et Google Chrome. Il démarre Jellyfin, installe le plugin depuis un dépôt local comme le fait le tableau de bord, ajoute une vidéo de test très faible, la lit dans Chrome, choisit 200 % et vérifie que le niveau sonore double.
+
+Une version (zip + manifest du dépôt) se publie avec `scripts/release.sh <a.b.c.d> "<changelog>"`.
 
 Assisté par IA.

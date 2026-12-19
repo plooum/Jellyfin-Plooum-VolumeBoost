@@ -17,22 +17,25 @@ cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; docker volume rm -f "$
 trap cleanup EXIT
 cleanup
 
-dotnet build -c Release "$ROOT/Jellyfin.Plugin.VolumeBoost" -o "$WORK/build" >/dev/null
-mkdir -p "$WORK/plugin" "$WORK/media"
-cp "$WORK/build/Jellyfin.Plugin.VolumeBoost.dll" "$WORK/plugin/"
+mkdir -p "$WORK/media"
 [[ -f $WORK/media/Quiet.webm ]] || ffmpeg -loglevel error -y \
     -f lavfi -i testsrc2=size=320x180:rate=25 -f lavfi -i "sine=frequency=440:sample_rate=48000" \
     -af volume=-26dB -t 120 -c:v libvpx -b:v 200k -c:a libopus "$WORK/media/Quiet.webm"
 
+# A plugin repository, served from this machine to the container, as GitHub releases do.
+GATEWAY=$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}')
+REPO_PORT=${REPO_PORT:-18097}
+"$ROOT/scripts/package.sh" 1.0.0.0 "$WORK/repo" "http://$GATEWAY:$REPO_PORT/plooum-volume-boost.zip" "e2e build" >/dev/null
+python3 -m http.server "$REPO_PORT" --bind "$GATEWAY" --directory "$WORK/repo" >/dev/null 2>&1 &
+SERVER_PID=$!
+trap 'kill $SERVER_PID 2>/dev/null; cleanup' EXIT
+
 docker volume create "$NAME-config" >/dev/null
-# Plugins load from /config/plugins/<name>_<version>/; copy it in with a helper container
-# so the files belong to whoever runs Jellyfin.
-docker run --rm "${USER_ARGS[@]}" -v "$NAME-config:/config" -v "$WORK/plugin:/src:ro" --entrypoint sh "$IMAGE" \
-    -c 'mkdir -p /config/plugins/PlooumVolumeBoost_1.0.0.0 && cp /src/* /config/plugins/PlooumVolumeBoost_1.0.0.0/'
 docker run -d --name "$NAME" "${USER_ARGS[@]}" -p "127.0.0.1:$PORT:8096" \
     -v "$NAME-config:/config" -v "$WORK/media:/media:ro" "$IMAGE" >/dev/null
 
 [[ -d node_modules/playwright-core ]] || npm install --silent --no-audit --no-fund
-BASE=http://127.0.0.1:$PORT node test.mjs
+docker logs -f "$NAME" > "$WORK/server.log" 2>&1 &
+BASE=http://127.0.0.1:$PORT REPO_URL=http://$GATEWAY:$REPO_PORT/manifest.json CONTAINER=$NAME node test.mjs
 echo "--- plugin lines from the server log"
 docker logs "$NAME" 2>&1 | grep -i "volume" | head -5 || true

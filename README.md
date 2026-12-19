@@ -19,9 +19,13 @@ Jellyfin **12.4** or later (the plugin targets .NET 10).
 
 ## Install
 
-1. Download `plooum-volume-boost.zip` from the [latest release](https://github.com/plooum/Jellyfin-Plooum-VolumeBoost/releases/latest), or build it (below).
-2. Unzip `Jellyfin.Plugin.VolumeBoost.dll` into a `PlooumVolumeBoost` folder inside Jellyfin's plugin folder, for example `/config/plugins/PlooumVolumeBoost/` in Docker.
+1. In Jellyfin: **Dashboard → Plugins → Repositories**, add a repository:
+   - Name: `Plooum`
+   - URL: `https://github.com/plooum/Jellyfin-Plooum-VolumeBoost/releases/latest/download/manifest.json`
+2. In the **Catalog**, install **Plooum Volume Boost**.
 3. Restart Jellyfin, then reload the web page.
+
+New versions then show up in Jellyfin like any other plugin update.
 
 ## How it works
 
@@ -35,6 +39,8 @@ tests/e2e/run.sh                                # real Jellyfin 12.4 in Docker +
 tests/e2e/run.sh --user                         # same, Jellyfin run as the current user
 ```
 
-The end-to-end test needs Docker, ffmpeg, Node.js and Google Chrome. It starts Jellyfin, adds a quiet test video, plays it in Chrome, picks 200% and checks that the sound level doubles.
+The end-to-end test needs Docker, ffmpeg, Node.js and Google Chrome. It starts Jellyfin, installs the plugin from a local repository as the Dashboard does, adds a quiet test video, plays it in Chrome, picks 200% and checks that the sound level doubles.
+
+A release (zip + repository manifest) is published with `scripts/release.sh <a.b.c.d> "<changelog>"`.
 
 AI-assisted.

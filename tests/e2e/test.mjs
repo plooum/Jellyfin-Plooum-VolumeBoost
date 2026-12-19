@@ -2,8 +2,12 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
 const BASE = process.env.BASE;
+const REPO_URL = process.env.REPO_URL;
+const CONTAINER = process.env.CONTAINER;
+const GUID = 'ebd43331-6eaa-430f-86d0-f1ed3cb90ed9';
 const USER = 'e2e';
 const PASSWORD = 'e2e-password';
 const AUTH = 'MediaBrowser Client="e2e", Device="e2e", DeviceId="volume-boost-e2e", Version="1.0"';
@@ -27,20 +31,23 @@ function step(text) {
 
 // --- Server setup -----------------------------------------------------------
 
-step('waiting for Jellyfin');
-for (let i = 0; ; i++) {
-    try {
-        const info = await api('/System/Info/Public');
-        if (info.StartupWizardCompleted === false) {
-            console.log(`  Jellyfin ${info.Version}`);
-            break;
+async function waitForJellyfin(wizardDone) {
+    for (let i = 0; ; i++) {
+        try {
+            const info = await api('/System/Info/Public');
+            if (info.StartupWizardCompleted === wizardDone) {
+                return info;
+            }
+        } catch {
+            // not up yet
         }
-    } catch {
-        // not up yet
+        assert.ok(i < 120, 'Jellyfin did not start');
+        await sleep(1000);
     }
-    assert.ok(i < 120, 'Jellyfin did not start');
-    await sleep(1000);
 }
+
+step('waiting for Jellyfin');
+console.log(`  Jellyfin ${(await waitForJellyfin(false)).Version}`);
 
 step('startup wizard');
 for (let i = 0; ; i++) {
@@ -58,6 +65,29 @@ await api('/Startup/RemoteAccess', { method: 'POST', body: { EnableRemoteAccess:
 await api('/Startup/Complete', { method: 'POST' });
 const auth = await api('/Users/AuthenticateByName', { method: 'POST', body: { Username: USER, Pw: PASSWORD } });
 token = auth.AccessToken;
+
+step('install the plugin from its repository, as in Dashboard > Plugins');
+const before = await (await fetch(`${BASE}/web/`)).text();
+assert.doesNotMatch(before, /PlooumVolumeBoost/);
+await api('/Repositories', { method: 'POST', body: [{ Name: 'Plooum', Url: REPO_URL, Enabled: true }] });
+const sameGuid = (a, b) => a.replaceAll('-', '').toLowerCase() === b.replaceAll('-', '').toLowerCase();
+const listed = (await api('/Packages')).find((p) => sameGuid(p.guid, GUID));
+assert.ok(listed, 'the plugin is not in the catalog');
+console.log(`  catalog: ${listed.name} ${listed.versions.map((v) => v.version).join(', ')}`);
+await api(`/Packages/Installed/${encodeURIComponent(listed.name)}?assemblyGuid=${GUID}&version=1.0.0.0&repositoryUrl=${encodeURIComponent(REPO_URL)}`, { method: 'POST' });
+for (let i = 0; ; i++) {
+    const found = execFileSync('docker', ['exec', CONTAINER, 'find', '/config/plugins', '-name', 'Jellyfin.Plugin.VolumeBoost.dll']).toString().trim();
+    if (found) {
+        console.log(`  installed: ${found}`);
+        break;
+    }
+    assert.ok(i < 60, 'the plugin was not installed');
+    await sleep(1000);
+}
+execFileSync('docker', ['restart', CONTAINER]);
+await waitForJellyfin(true);
+const plugin = (await api('/Plugins')).find((p) => sameGuid(p.Id, GUID));
+assert.equal(plugin?.Status, 'Active', `plugin status: ${JSON.stringify(plugin)}`);
 
 step('library with a quiet video');
 await api('/Library/VirtualFolders?name=Films&collectionType=movies&refreshLibrary=true&paths=%2Fmedia', { method: 'POST', body: { LibraryOptions: {} } });
