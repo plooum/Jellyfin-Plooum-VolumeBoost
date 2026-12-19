@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+.idea/
+artifacts/
+*.zip
+tests/e2e/node_modules/
+tests/e2e/work/

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Jellyfin.Plugin.VolumeBoost/Jellyfin.Plugin.VolumeBoost.csproj" />
+  <Project Path="tests/Jellyfin.Plugin.VolumeBoost.Tests/Jellyfin.Plugin.VolumeBoost.Tests.csproj" />
+</Solution>
