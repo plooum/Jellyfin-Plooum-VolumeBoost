@@ -74,7 +74,7 @@ const sameGuid = (a, b) => a.replaceAll('-', '').toLowerCase() === b.replaceAll(
 const listed = (await api('/Packages')).find((p) => sameGuid(p.guid, GUID));
 assert.ok(listed, 'the plugin is not in the catalog');
 console.log(`  catalog: ${listed.name} ${listed.versions.map((v) => v.version).join(', ')}`);
-await api(`/Packages/Installed/${encodeURIComponent(listed.name)}?assemblyGuid=${GUID}&version=1.0.0.0&repositoryUrl=${encodeURIComponent(REPO_URL)}`, { method: 'POST' });
+await api(`/Packages/Installed/${encodeURIComponent(listed.name)}?assemblyGuid=${GUID}&version=${listed.versions[0].version}&repositoryUrl=${encodeURIComponent(REPO_URL)}`, { method: 'POST' });
 for (let i = 0; ; i++) {
     const found = execFileSync('docker', ['exec', CONTAINER, 'find', '/config/plugins', '-name', 'Jellyfin.Plugin.VolumeBoost.dll']).toString().trim();
     if (found) {
@@ -101,9 +101,9 @@ for (let i = 0; !item; i++) {
 
 step('the server adds the script to the web client');
 const page0 = await (await fetch(`${BASE}/web/`, { headers: { 'Accept-Encoding': 'gzip, br' } })).text();
-assert.match(page0, /<script plugin="PlooumVolumeBoost" defer src="..\/PlooumVolumeBoost\/volume-boost.js\?v=1.0.0.0"><\/script><\/body>/);
+assert.match(page0, /<script plugin="PlooumVolumeBoost" defer src="..\/PlooumVolumeBoost\/volume-boost.js\?v=[\d.]+"><\/script><\/body>/);
 assert.equal((page0.match(/plugin="PlooumVolumeBoost"/g) || []).length, 1);
-const script = await fetch(`${BASE}/PlooumVolumeBoost/volume-boost.js?v=1.0.0.0`);
+const script = await fetch(`${BASE}/PlooumVolumeBoost/volume-boost.js`);
 assert.equal(script.status, 200);
 assert.match(script.headers.get('content-type'), /javascript/);
 
