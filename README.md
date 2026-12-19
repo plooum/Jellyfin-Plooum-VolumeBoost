@@ -27,6 +27,26 @@ Jellyfin **12.4** or later (the plugin targets .NET 10).
 
 New versions then show up in Jellyfin like any other plugin update.
 
+## Usage
+
+1. Start a video in the web player.
+2. In the player bar, click the boost button (equalizer icon, next to the settings). It shows the current level.
+3. Pick a level from 100% to 400%. The button turns blue while the boost is on.
+
+The menu also works with a keyboard or a remote: up and down arrows, Enter to pick, Escape or Back to close. The level applies to every video in this browser; pick 100% to go back to the normal sound.
+
+Set the player and the device volume to the maximum first, then boost in small steps: above 200 to 300%, the limiter holds back loud passages and the sound can feel squashed.
+
+## Troubleshooting
+
+- **No button**: check that the plugin is active (Dashboard → Plugins), that Jellyfin was restarted, then reload the page without the cache (Ctrl+Shift+R). The button only exists in the web player, not in native apps.
+- **Orange button**: this video cannot be boosted (served by another site without CORS) or the browser still blocks audio. Click anywhere on the page, then pick the level again. The video keeps its normal sound.
+- **iPhone and iPad**: Safari handles Web Audio processing less well. If the sound drops or the playback speed stops changing, go back to 100% and reload the page.
+
+## Uninstall
+
+Dashboard → Plugins → Plooum Volume Boost → Uninstall, then restart Jellyfin. The plugin changes no file, so nothing is left behind.
+
 ## How it works
 
 The server side is small: the plugin serves the script (`/PlooumVolumeBoost/volume-boost.js`) and adds a `<script>` tag to the web client's `index.html` **as it is served**, through a middleware. Nothing is written to disk, so it also works when Jellyfin runs with `--user` and cannot write to its web folder, and removing the plugin leaves nothing behind.

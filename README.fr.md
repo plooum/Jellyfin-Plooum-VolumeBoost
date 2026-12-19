@@ -27,6 +27,26 @@ Jellyfin **12.4** ou plus récent (le plugin vise .NET 10).
 
 Les nouvelles versions apparaissent ensuite dans Jellyfin comme les mises à jour des autres extensions.
 
+## Utilisation
+
+1. Lancer une vidéo dans le lecteur web.
+2. Dans la barre du lecteur, cliquer sur le bouton d'amplification (icône d'égaliseur, à côté des réglages). Il affiche le niveau en cours.
+3. Choisir un niveau entre 100 % et 400 %. Le bouton devient bleu quand l'amplification est active.
+
+Le menu se manie aussi au clavier ou à la télécommande : flèches haut et bas, Entrée pour choisir, Échap ou Retour pour fermer. Le niveau choisi vaut pour toutes les vidéos de ce navigateur ; on revient au son normal en choisissant 100 %.
+
+Mieux vaut d'abord régler le volume du lecteur et de l'appareil à fond, puis amplifier par petites marches : au-delà de 200 à 300 %, le limiteur réduit les passages forts et le son peut paraître écrasé.
+
+## Dépannage
+
+- **Pas de bouton** : vérifier que l'extension est active (Tableau de bord → Extensions), que Jellyfin a été redémarré, puis recharger la page sans le cache (Ctrl+Maj+R). Le bouton n'existe que dans le lecteur web, pas dans les applis natives.
+- **Bouton orange** : l'amplification est impossible pour cette vidéo (vidéo servie par un autre site sans CORS) ou le navigateur bloque encore le son. Cliquer n'importe où dans la page, puis rechoisir le niveau. La vidéo garde son son normal.
+- **iPhone et iPad** : Safari gère moins bien le traitement du son par Web Audio. Si le son se coupe ou que la vitesse de lecture ne change plus, revenir à 100 % et recharger la page.
+
+## Désinstallation
+
+Tableau de bord → Extensions → Plooum Volume Boost → Désinstaller, puis redémarrer Jellyfin. Le plugin ne modifie aucun fichier : rien ne reste derrière.
+
 ## Fonctionnement
 
 La partie serveur est petite : le plugin sert le script (`/PlooumVolumeBoost/volume-boost.js`) et ajoute une balise `<script>` à l'`index.html` du client web **au moment où il est servi**, par un middleware. Rien n'est écrit sur le disque : ça marche aussi quand Jellyfin tourne avec `--user` et ne peut pas écrire dans son dossier web, et désinstaller le plugin ne laisse rien derrière.
